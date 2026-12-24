@@ -29,14 +29,13 @@ async def handle_circle(message: Message):
         if not (is_author or is_forwarded):
             return
 
-    processing_msg = await message.reply("👀 *Слушаю этот бред...*", parse_mode="Markdown")
+    processing_msg = await message.reply("👀 *Смотрю кружок...*", parse_mode="Markdown")
     file_path = f"circle_{message.message_id}.mp4"
 
     try:
         tg_file = await bot.get_file(message.video_note.file_id)
         await bot.download_file(tg_file.file_path, file_path)
 
-        user_name = message.from_user.first_name or "Тип"
         raw_duration = message.video_note.duration
         duration = max(1, raw_duration - 1) if raw_duration > 2 else raw_duration
 
@@ -53,7 +52,6 @@ async def handle_circle(message: Message):
                 )
                 raw_text = str(transcription).strip()
                 transcript_text = clean_transcript(raw_text)
-                logging.info(f"Транскрипция: {transcript_text}")
 
         except Exception as transcript_err:
             logging.error(f"Ошибка Whisper: {transcript_err}")
@@ -66,12 +64,11 @@ async def handle_circle(message: Message):
         sample_pasta = random.choice(MOCKERY_PASTAS)
 
         user_prompt = (
-            f"Автор: {user_name}\n"
             f"Длительность: около {duration} сек.\n"
             f"Расшифровка сказанного: \"{transcript_text}\"\n"
-            f"Направление удара: {current_style}\n"
-            f"Пример вайба/пасты для вдохновения: \"{sample_pasta}\"\n\n"
-            f"Прожарь автора на русском языке, переняв подачу из примера, но адаптировав под его слова!"
+            f"Приём для шутки: {current_style}\n"
+            f"Пример шутки: \"{sample_pasta}\"\n\n"
+            "Прожарь содержание кружка по-русски. Шути о сказанном, без перехода на личности."
         )
 
         response = await asyncio.to_thread(
@@ -94,19 +91,17 @@ async def handle_circle(message: Message):
         )
 
         choice_message = response.choices[0].message
-        raw_reply = choice_message.content or getattr(choice_message, "reasoning", None) or ""
-
-        logging.info(f"Сырой ответ модели: {choice_message}")
+        raw_reply = choice_message.content or ""
 
         reply_text = extract_final_response(raw_reply)
         if not reply_text:
-            reply_text = "Даже сказать нечего на этот высер."
+            reply_text = "Кружок есть, а панчлайн взял выходной."
 
         await message.reply(reply_text)
 
     except Exception as e:
         logging.error(f"Критическая ошибка обработки кружка: {e}", exc_info=True)
-        await message.reply("Даже нейросеть офигела от этого кружка.")
+        await message.reply("Не получилось обработать кружок. Попробуй ещё раз.")
 
     finally:
         if os.path.exists(file_path):
